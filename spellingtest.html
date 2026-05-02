@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spelling Test</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #1a1a2e;
+      font-family: 'Segoe UI', sans-serif;
+      color: #eee;
+      overflow: hidden;
+    }
+
+    .screen { display: none; flex-direction: column; align-items: center; gap: 1.2rem; }
+    .screen.active { display: flex; }
+
+    h1 { font-size: 2.8rem; color: #e94560; letter-spacing: 3px; }
+    h2 { font-size: 1.8rem; color: #a8dadc; }
+
+    .subtitle { color: #888; font-size: 1rem; }
+
+    /* Difficulty buttons */
+    .diff-group { display: flex; gap: 1rem; margin-top: 0.5rem; }
+    .diff-btn {
+      padding: 0.7rem 1.8rem;
+      font-size: 1rem;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      background: #16213e;
+      color: #ccc;
+      transition: all 0.15s;
+    }
+    .diff-btn:hover { border-color: #a8dadc; color: #a8dadc; }
+    .diff-btn.selected { background: #0f3460; border-color: #a8dadc; color: #a8dadc; font-weight: bold; }
+
+    /* Primary button */
+    .btn {
+      padding: 0.75rem 2.4rem;
+      font-size: 1.1rem;
+      background: #e94560;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .btn:hover { background: #c73652; transform: scale(1.04); }
+    .btn:disabled { background: #555; cursor: default; transform: none; }
+
+    .btn-secondary {
+      background: #0f3460;
+      color: #a8dadc;
+      border: 2px solid #a8dadc;
+    }
+    .btn-secondary:hover { background: #16213e; }
+
+    /* Test screen */
+    #progress { font-size: 0.95rem; color: #888; align-self: flex-end; }
+
+    .progress-bar-wrap {
+      width: 380px;
+      height: 6px;
+      background: #16213e;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    #progress-bar {
+      height: 100%;
+      background: #e94560;
+      border-radius: 4px;
+      transition: width 0.4s ease;
+      width: 0%;
+    }
+
+    .hear-group { display: flex; gap: 0.8rem; align-items: center; }
+    .hear-btn {
+      padding: 0.75rem 1.5rem;
+      font-size: 1rem;
+      background: #16213e;
+      color: #a8dadc;
+      border: 2px solid #a8dadc;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+    .hear-btn:hover { background: #0f3460; transform: scale(1.03); }
+    .hear-btn:active { transform: scale(0.97); }
+
+    #word-input {
+      width: 320px;
+      padding: 0.9rem 1.2rem;
+      font-size: 1.4rem;
+      text-align: center;
+      background: #16213e;
+      color: #eee;
+      border: 2px solid #0f3460;
+      border-radius: 10px;
+      outline: none;
+      letter-spacing: 2px;
+      transition: border-color 0.2s;
+    }
+    #word-input:focus { border-color: #a8dadc; }
+    #word-input.correct { border-color: #4ade80; color: #4ade80; }
+    #word-input.wrong { border-color: #e94560; color: #e94560; }
+
+    #feedback {
+      font-size: 1.1rem;
+      height: 1.5em;
+      text-align: center;
+      transition: opacity 0.2s;
+    }
+    #feedback.correct { color: #4ade80; }
+    #feedback.wrong { color: #e94560; }
+
+    /* Results screen */
+    #score-display {
+      font-size: 3.5rem;
+      font-weight: bold;
+      color: #a8dadc;
+    }
+    #result-msg { font-size: 1.2rem; text-align: center; max-width: 360px; color: #ccc; }
+
+    #word-review {
+      width: 380px;
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+    .review-row {
+      display: flex;
+      justify-content: space-between;
+      background: #16213e;
+      border-radius: 8px;
+      padding: 0.45rem 0.9rem;
+      font-size: 0.95rem;
+    }
+    .review-row .correct-word { color: #4ade80; }
+    .review-row .wrong-word { color: #e94560; }
+    .review-row .correction { color: #888; font-size: 0.85rem; }
+
+    /* Prize screen */
+    #prize-screen {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 50%, #1a1a2e 100%);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      z-index: 10;
+    }
+    #prize-screen.active { display: flex; }
+
+    #trophy { font-size: 6rem; animation: bounce 0.8s ease infinite alternate; }
+    @keyframes bounce { from { transform: translateY(0); } to { transform: translateY(-18px); } }
+
+    #prize-title {
+      font-size: 2.6rem;
+      font-weight: bold;
+      background: linear-gradient(90deg, #ffd700, #ff6b6b, #a8dadc, #ffd700);
+      background-size: 200%;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      animation: shimmer 2s linear infinite;
+    }
+    @keyframes shimmer { from { background-position: 0% } to { background-position: 200% } }
+
+    #prize-score { font-size: 1.8rem; color: #ffd700; }
+    #prize-msg { color: #ccc; font-size: 1.1rem; }
+
+    /* Confetti */
+    .confetti {
+      position: fixed;
+      width: 10px;
+      height: 14px;
+      border-radius: 2px;
+      opacity: 0;
+      animation: fall linear forwards;
+      z-index: 20;
+    }
+    @keyframes fall {
+      0%   { transform: translateY(-20px) rotate(0deg);   opacity: 1; }
+      100% { transform: translateY(110vh) rotate(720deg); opacity: 0.3; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- START SCREEN -->
+  <div id="start-screen" class="screen active">
+    <h1>SPELLING TEST</h1>
+    <p class="subtitle">Listen carefully and spell the word!</p>
+
+    <h2 style="margin-top:0.5rem; font-size:1.1rem; color:#888;">Choose difficulty</h2>
+    <div class="diff-group">
+      <button class="diff-btn" data-level="easy">Easy</button>
+      <button class="diff-btn selected" data-level="medium">Medium</button>
+      <button class="diff-btn" data-level="hard">Hard</button>
+    </div>
+    <p class="subtitle">10 words per test &nbsp;·&nbsp; Pass = 8/10 or more</p>
+    <button class="btn" id="start-btn">START TEST</button>
+  </div>
+
+  <!-- TEST SCREEN -->
+  <div id="test-screen" class="screen">
+    <div id="progress">Word <span id="word-num">1</span> of 10</div>
+    <div class="progress-bar-wrap"><div id="progress-bar"></div></div>
+
+    <div class="hear-group">
+      <button class="hear-btn" id="hear-btn">🔊 Hear the word</button>
+      <button class="hear-btn" id="hear-again-btn" style="opacity:0.4; pointer-events:none;">↺ Again</button>
+    </div>
+
+    <input type="text" id="word-input" placeholder="Type your spelling…" autocomplete="off" autocorrect="off" spellcheck="false" />
+    <div id="feedback">&nbsp;</div>
+    <button class="btn" id="submit-btn">CHECK</button>
+    <button class="btn btn-secondary" id="next-btn" style="display:none;">NEXT WORD →</button>
+  </div>
+
+  <!-- RESULTS SCREEN -->
+  <div id="results-screen" class="screen">
+    <h1>RESULTS</h1>
+    <div id="score-display"></div>
+    <p id="result-msg"></p>
+    <div id="word-review"></div>
+    <button class="btn" id="play-again-btn">PLAY AGAIN</button>
+  </div>
+
+  <!-- PRIZE SCREEN -->
+  <div id="prize-screen">
+    <div id="trophy">🏆</div>
+    <div id="prize-title">AMAZING JOB!</div>
+    <div id="prize-score"></div>
+    <div id="prize-msg">You passed the spelling test!</div>
+    <button class="btn" id="prize-play-again" style="margin-top:1rem;">PLAY AGAIN</button>
+  </div>
+
+  <script>
+    const WORDS = {
+      easy: [
+        'because','friend','enough','believe','caught',
+        'beautiful','together','birthday','family','school',
+        'people','always','every','please','thought',
+        'should','around','without','another','something',
+        'morning','already','outside','picture','through',
+        'children','everyone','nothing','different','important'
+      ],
+      medium: [
+        'neighbor','rhythm','curious','separate','familiar',
+        'occasion','achieve','because','government','library',
+        'february','necessary','knowledge','tomorrow','privilege',
+        'recommend','committee','beginning','decision','calendar',
+        'probably','probably','generally','physical','excellent',
+        'promise','practice','restaurant','straight','whether'
+      ],
+      hard: [
+        'necessary','embarrass','exaggerate','conscience','accommodate',
+        'miscellaneous','questionnaire','occurrence','possession','pronunciation',
+        'bureaucracy','silhouette','acknowledge','conscientious','mediterranean',
+        'maneuver','millennium','rendezvous','surveillance','lieutenant',
+        'assassinate','paraphernalia','idiosyncrasy','pharmaceutical','onomatopoeia',
+        'acquiesce','entrepreneur','connoisseur','juxtaposition','perseverance'
+      ]
+    };
+
+    const PASS_THRESHOLD = 8;
+    const TEST_SIZE = 10;
+
+    let difficulty = 'medium';
+    let testWords = [];
+    let current = 0;
+    let answers = [];
+    let wordHeard = false;
+
+    // Screen refs
+    const screens = {
+      start: document.getElementById('start-screen'),
+      test: document.getElementById('test-screen'),
+      results: document.getElementById('results-screen'),
+      prize: document.getElementById('prize-screen')
+    };
+
+    function showScreen(name) {
+      Object.values(screens).forEach(s => s.classList.remove('active'));
+      screens[name].classList.add('active');
+    }
+
+    // Difficulty selection
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        difficulty = btn.dataset.level;
+      });
+    });
+
+    // Start
+    document.getElementById('start-btn').addEventListener('click', startTest);
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function startTest() {
+      testWords = shuffle(WORDS[difficulty]).slice(0, TEST_SIZE);
+      current = 0;
+      answers = [];
+      showScreen('test');
+      loadWord();
+    }
+
+    function loadWord() {
+      wordHeard = false;
+      const input = document.getElementById('word-input');
+      input.value = '';
+      input.className = '';
+      input.disabled = false;
+      input.focus();
+
+      document.getElementById('feedback').textContent = ' ';
+      document.getElementById('feedback').className = '';
+      document.getElementById('submit-btn').style.display = '';
+      document.getElementById('submit-btn').disabled = false;
+      document.getElementById('next-btn').style.display = 'none';
+
+      const hearAgain = document.getElementById('hear-again-btn');
+      hearAgain.style.opacity = '0.4';
+      hearAgain.style.pointerEvents = 'none';
+
+      document.getElementById('word-num').textContent = current + 1;
+      document.getElementById('progress-bar').style.width = (current / TEST_SIZE * 100) + '%';
+    }
+
+    function speak(word) {
+      window.speechSynthesis.cancel();
+      const utt = new SpeechSynthesisUtterance(word);
+      utt.rate = 0.85;
+      utt.pitch = 1;
+      window.speechSynthesis.speak(utt);
+    }
+
+    document.getElementById('hear-btn').addEventListener('click', () => {
+      speak(testWords[current]);
+      wordHeard = true;
+      const hearAgain = document.getElementById('hear-again-btn');
+      hearAgain.style.opacity = '1';
+      hearAgain.style.pointerEvents = 'auto';
+    });
+
+    document.getElementById('hear-again-btn').addEventListener('click', () => {
+      speak(testWords[current]);
+    });
+
+    document.getElementById('word-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        const nextBtn = document.getElementById('next-btn');
+        if (nextBtn.style.display !== 'none') {
+          nextBtn.click();
+        } else {
+          document.getElementById('submit-btn').click();
+        }
+      }
+    });
+
+    document.getElementById('submit-btn').addEventListener('click', () => {
+      const input = document.getElementById('word-input');
+      const typed = input.value.trim();
+      if (!typed) return;
+
+      const correct = testWords[current];
+      const isCorrect = typed.toLowerCase() === correct.toLowerCase();
+
+      answers.push({ word: correct, typed, isCorrect });
+
+      const feedback = document.getElementById('feedback');
+      if (isCorrect) {
+        input.classList.add('correct');
+        feedback.textContent = '✓ Correct!';
+        feedback.className = 'correct';
+      } else {
+        input.classList.add('wrong');
+        feedback.textContent = `✗ The word was: ${correct}`;
+        feedback.className = 'wrong';
+      }
+
+      input.disabled = true;
+      document.getElementById('submit-btn').style.display = 'none';
+      document.getElementById('next-btn').style.display = '';
+
+      if (current === TEST_SIZE - 1) {
+        document.getElementById('next-btn').textContent = 'SEE RESULTS →';
+      } else {
+        document.getElementById('next-btn').textContent = 'NEXT WORD →';
+      }
+    });
+
+    document.getElementById('next-btn').addEventListener('click', () => {
+      current++;
+      if (current >= TEST_SIZE) {
+        showResults();
+      } else {
+        loadWord();
+      }
+    });
+
+    function showResults() {
+      const score = answers.filter(a => a.isCorrect).length;
+      const passed = score >= PASS_THRESHOLD;
+
+      if (passed) {
+        showPrize(score);
+        return;
+      }
+
+      showScreen('results');
+      document.getElementById('score-display').textContent = `${score} / ${TEST_SIZE}`;
+      document.getElementById('result-msg').textContent =
+        "Great effort! Keep practising and you'll get it next time. You've got this!";
+
+      const review = document.getElementById('word-review');
+      review.innerHTML = '';
+      answers.forEach(a => {
+        const row = document.createElement('div');
+        row.className = 'review-row';
+        if (a.isCorrect) {
+          row.innerHTML = `<span class="correct-word">✓ ${a.word}</span><span style="color:#4ade80">Correct!</span>`;
+        } else {
+          row.innerHTML = `<span class="wrong-word">✗ ${a.typed}</span><span class="correction">→ ${a.word}</span>`;
+        }
+        review.appendChild(row);
+      });
+    }
+
+    function showPrize(score) {
+      document.getElementById('prize-score').textContent = `${score} / ${TEST_SIZE} — You passed!`;
+      showScreen('prize');
+      launchConfetti();
+    }
+
+    function launchConfetti() {
+      const colors = ['#ffd700','#e94560','#a8dadc','#4ade80','#fb923c','#c084fc','#fff'];
+      const container = document.body;
+      const existing = document.querySelectorAll('.confetti');
+      existing.forEach(el => el.remove());
+
+      for (let i = 0; i < 120; i++) {
+        const el = document.createElement('div');
+        el.className = 'confetti';
+        el.style.left = Math.random() * 100 + 'vw';
+        el.style.top = '-20px';
+        el.style.background = colors[Math.floor(Math.random() * colors.length)];
+        el.style.width = (8 + Math.random() * 8) + 'px';
+        el.style.height = (10 + Math.random() * 10) + 'px';
+        el.style.animationDuration = (1.5 + Math.random() * 2.5) + 's';
+        el.style.animationDelay = (Math.random() * 1.5) + 's';
+        container.appendChild(el);
+        el.addEventListener('animationend', () => el.remove());
+      }
+    }
+
+    function resetToStart() {
+      document.querySelectorAll('.confetti').forEach(el => el.remove());
+      window.speechSynthesis.cancel();
+      showScreen('start');
+    }
+
+    document.getElementById('play-again-btn').addEventListener('click', resetToStart);
+    document.getElementById('prize-play-again').addEventListener('click', resetToStart);
+  </script>
+</body>
+</html>
